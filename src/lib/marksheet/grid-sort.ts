@@ -1,11 +1,8 @@
-// The marksheet's column sort: a way of looking at the class, never a change to
-// it. The stored order stays the class order; a sort only reorders the rows on
-// screen, and clearing it puts them back. Each tier's sort is remembered in this
-// browser, apart from the document, so it never travels in a backup.
+// The marksheet's column sort: a view of the class that never changes its stored
+// order. Each tier's sort is remembered per browser, not in the backup.
 
 import type { StoredStudent, TierIndex } from './document.js';
 
-/** What a column sorts by: a name part, or a number the row shows. */
 export type GridSortKey =
 	| { kind: 'firstName' }
 	| { kind: 'surname' }
@@ -28,11 +25,7 @@ export function sameKey(a: GridSortKey, b: GridSortKey): boolean {
 	return a.kind === b.kind;
 }
 
-/**
- * The next sort a column head's click asks for. Numbers start high to low (the
- * question a teacher asks first is who did best); a second click flips it, a
- * third goes back to class order.
- */
+/** Cycles high to low, low to high, then class order. Numbers open high to low: who did best is asked first. */
 export function nextSort(current: GridSort | null, key: GridSortKey): GridSort | null {
 	if (!current || !sameKey(current.key, key)) return { key, direction: 'desc' };
 	return current.direction === 'desc' ? { key, direction: 'asc' } : null;
@@ -45,11 +38,7 @@ function compareNames(a: string, b: string): number {
 	return a.localeCompare(b, 'en', { sensitivity: 'base' });
 }
 
-/**
- * The rows in sort order. A row with no value for the column (absent, or not
- * marked yet) sinks to the bottom whichever way the sort runs, and other ties
- * keep class order.
- */
+/** A row with no value for the column sinks to the bottom either way; other ties keep class order. */
 export function sortRows(
 	students: readonly StoredStudent[],
 	sort: GridSort | null,
@@ -84,10 +73,7 @@ function readAll(storage: SortStorage): Record<string, unknown> {
 	}
 }
 
-/**
- * The sort this browser last left a tier in, or null. A sort on an entry the
- * tier no longer has (a new upload, an edited breakdown) is no sort at all.
- */
+/** The sort this browser last left a tier in, or null. A sort on an entry the tier no longer has is dropped. */
 export function readGridSort(
 	storage: SortStorage,
 	tier: TierIndex,
@@ -111,12 +97,12 @@ export function readGridSort(
 	}
 }
 
-/** Remember a tier's sort. Storage that refuses the write leaves the sort for this visit only. */
+/** Remember a tier's sort in this browser. */
 export function writeGridSort(storage: SortStorage, tier: TierIndex, sort: GridSort | null): void {
 	try {
 		storage.setItem(GRID_SORT_KEY, JSON.stringify({ ...readAll(storage), [tier]: sort }));
 	} catch {
-		// Nothing to do: the grid keeps the sort until it is closed.
+		// A refused write leaves the sort for this visit only.
 	}
 }
 

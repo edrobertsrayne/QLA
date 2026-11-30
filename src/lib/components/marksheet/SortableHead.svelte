@@ -1,4 +1,4 @@
-<!-- A numeric column's head that sorts the rows by it: high to low, low to high, class order. -->
+<!-- A numeric column's head: clicking it sorts the rows by that column. -->
 <script lang="ts">
 	import * as Table from '$lib/components/ui/table';
 	import { cn } from '$lib/utils.js';

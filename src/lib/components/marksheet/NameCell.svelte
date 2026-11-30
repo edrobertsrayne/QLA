@@ -36,7 +36,7 @@
 		onMoveTier?: () => void;
 		/** The tier that control moves them to, for its label and tooltip. */
 		moveLabel?: string;
-		/** Show the name as `Surname, First name`: while the class is sorted by surname. */
+		/** Show the name surname first, while the class is sorted by surname. */
 		surnameFirst?: boolean;
 	} = $props();
 

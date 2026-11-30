@@ -4,10 +4,9 @@
 	of the sheet — one column per breakdown entry, one row per student — with the
 	class itself as editable here as the breakdown was on the review page: names
 	pasted in a column, added one at a time, renamed in place, flagged absent or
-	removed. The column heads sort the rows (by either name part, a mark, the
-	progress or the total) without touching the stored class order. On a two-tier
-	assessment the grid shows the open tier's paper and that tier's students; the students
-	still to be placed get a list instead of columns.
+	removed. The column heads sort the rows, never the stored class order. On a
+	two-tier assessment the grid shows the open tier's paper and that tier's
+	students; the students still to be placed get a list instead of columns.
 -->
 <script lang="ts">
 	import { flushSync } from 'svelte';
@@ -119,7 +118,6 @@
 
 	const sortStorage = browserSortStorage();
 
-	/** The sort this browser last left the open tier in. */
 	function rememberedSort(): GridSort | null {
 		if (tier === null || !sortStorage) return null;
 		return readGridSort(
@@ -129,11 +127,7 @@
 		);
 	}
 
-	/**
-	 * The column the rows are sorted by: a view of the class, never a change to its
-	 * stored order. The grid is mounted afresh for each tier, so it opens on the
-	 * sort this browser last left that tier in.
-	 */
+	/** The rows' sort, a view only. The grid remounts per tier, so it reopens on that tier's remembered sort. */
 	let gridSort = $state<GridSort | null>(rememberedSort());
 
 	function setSort(next: GridSort | null): void {
@@ -141,7 +135,7 @@
 		if (tier !== null && sortStorage) writeGridSort(sortStorage, tier, next);
 	}
 
-	/** A row's number for a numeric column; null for a row with none, which sorts last. */
+	/** A row's number for the column, or null where it has none. */
 	function sortNumber(student: StoredStudent, key: GridSortKey): number | null {
 		if (student.absent) return null;
 		if (key.kind === 'entry') return marks[student.id]?.[key.entryId] ?? null;
@@ -150,7 +144,6 @@
 		return grade?.kind === 'complete' || grade?.kind === 'partial' ? grade.total : null;
 	}
 
-	/** The rows in the order the grid shows them. */
 	const students = $derived(sortRows(classOrder, gridSort, sortNumber));
 
 	function directionFor(key: GridSortKey): 'asc' | 'desc' | null {

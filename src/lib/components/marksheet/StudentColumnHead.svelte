@@ -1,7 +1,4 @@
-<!--
-	The Student column's head, and the menu behind it that sorts the class by name:
-	by first name or by surname, either way, or back to class order.
--->
+<!-- The Student column's head: a menu that sorts the class by either name part, or back to class order. -->
 <script lang="ts">
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import * as Popover from '$lib/components/ui/popover';

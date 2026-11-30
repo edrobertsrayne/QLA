@@ -1,7 +1,4 @@
-<!--
-	One entry's column head: its label and available marks, and the popover that
-	says what the column is.
--->
+<!-- One breakdown entry's column head, with the popover that says what the column is. -->
 <script lang="ts">
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
 	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
@@ -22,7 +19,6 @@
 	}: {
 		entry: BreakdownEntry;
 		active: boolean;
-		/** Which way the rows are sorted by this column's marks, or null. */
 		direction: 'asc' | 'desc' | null;
 		onSort: (direction: 'asc' | 'desc' | null) => void;
 	} = $props();
