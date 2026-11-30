@@ -83,12 +83,7 @@ import {
 	type SaveState,
 	type Unreadable
 } from './persistence.svelte.js';
-import {
-	newStudent,
-	sortStudentsByName,
-	type StudentName,
-	type StudentSortKey
-} from './students.js';
+import { newStudent, type StudentName } from './students.js';
 import { keepWording, setReportEdit, writeReport } from './report-commands.js';
 import { clearBoundaries, setBoundaries } from './grades.js';
 import { withChangeUndone, type Undoable, type UndoableChange } from './undo-notice.js';
@@ -526,15 +521,6 @@ export class MarksheetStore {
 	/** Remove a student, taking their marks with them, one undo away. */
 	removeStudent(studentId: string): boolean {
 		return this.#commit((document) => removeStudent(document, studentId));
-	}
-
-	/** Put the class in order by one name part. The stored array is display order. */
-	sortStudents(by: StudentSortKey): void {
-		const document = this.document;
-		if (!document) return;
-
-		document.students = sortStudentsByName(document.students, by);
-		this.#mutated();
 	}
 
 	/**

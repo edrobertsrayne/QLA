@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { entry, student } from './fixtures.spec-helpers.js';
-import { newStudent, progressOf, readName, sortStudentsByName, splitName } from './students.js';
+import { entry } from './fixtures.spec-helpers.js';
+import { newStudent, progressOf, readName, splitName } from './students.js';
 
 describe('splitName', () => {
 	it('reads a comma as Surname, First name', () => {
@@ -26,42 +26,6 @@ describe('readName', () => {
 
 	it.each(['', '   ', ',', ' , '])('reads %j as nobody', (text) => {
 		expect(readName(text)).toBeNull();
-	});
-});
-
-describe('sortStudentsByName', () => {
-	const class10 = [
-		student('student-1', 'Grace', 'Hopper'),
-		student('student-2', 'Ada', 'Lovelace'),
-		student('student-3', 'Cher', '')
-	];
-
-	it('puts the class in order by either name part, the students themselves untouched', () => {
-		expect(sortStudentsByName(class10, 'surname').map(({ surname }) => surname)).toEqual([
-			'',
-			'Hopper',
-			'Lovelace'
-		]);
-		expect(sortStudentsByName(class10, 'firstName').map(({ id }) => id)).toEqual([
-			'student-2',
-			'student-3',
-			'student-1'
-		]);
-	});
-
-	it('does not reorder the list it is given', () => {
-		sortStudentsByName(class10, 'firstName');
-
-		expect(class10.map(({ id }) => id)).toEqual(['student-1', 'student-2', 'student-3']);
-	});
-
-	it('keeps names of a feather in the order they were in', () => {
-		const twins = [student('student-1', 'Ada', 'Byron'), student('student-2', 'ada', 'Lovelace')];
-
-		expect(sortStudentsByName(twins, 'firstName').map(({ id }) => id)).toEqual([
-			'student-1',
-			'student-2'
-		]);
 	});
 });
 

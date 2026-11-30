@@ -269,7 +269,7 @@ describe('marksheet page', () => {
 		await expect.element(page.getByTestId('student-row')).toHaveTextContent('1/2');
 	});
 
-	it('sorts the class by either name part', async () => {
+	it('sorts the class by either name part from the Student head, leaving class order stored', async () => {
 		seed(
 			confirmed({
 				students: [student('student-1', 'Grace', 'Hopper'), student('student-2', 'Ada', 'Lovelace')]
@@ -278,11 +278,95 @@ describe('marksheet page', () => {
 
 		const screen = openPage(MarksheetPage);
 
-		await page.getByRole('button', { name: 'By first name' }).click();
+		await page.getByRole('button', { name: 'Sort students by name' }).click();
+		await page.getByRole('button', { name: 'First name, A → Z' }).click();
 		expect(rowNames(screen)).toEqual(['Ada Lovelace', 'Grace Hopper']);
 
-		await page.getByRole('button', { name: 'By surname' }).click();
+		// Sorted by surname, the name reads surname first.
+		await page.getByRole('button', { name: 'Sort students by name' }).click();
+		await page.getByRole('button', { name: 'Surname, Z → A' }).click();
+		expect(rowNames(screen)).toEqual(['Lovelace, Ada', 'Hopper, Grace']);
+
+		await page.getByRole('button', { name: 'Sort students by name' }).click();
+		await page.getByRole('button', { name: 'Class order' }).click();
 		expect(rowNames(screen)).toEqual(['Grace Hopper', 'Ada Lovelace']);
+		expect(marksheetStore().document?.students.map(({ id }) => id)).toEqual([
+			'student-1',
+			'student-2'
+		]);
+	});
+
+	it('sorts by a column’s marks, high to low, with the unmarked and absent last', async () => {
+		seed(
+			withTier(
+				{ breakdown: { entries: [entry('entry-1', '1a', '1')], warnings: [] } },
+				{
+					students: [
+						student('student-1', 'Ada', 'Lovelace'),
+						student('student-2', 'Grace', 'Hopper', true),
+						student('student-3', 'Alan', 'Turing'),
+						student('student-4', 'Cher', '')
+					],
+					marks: {
+						'student-1': { 'entry-1': 1 },
+						'student-2': { 'entry-1': 4 },
+						'student-4': { 'entry-1': 3 }
+					}
+				}
+			)
+		);
+
+		const screen = openPage(MarksheetPage);
+
+		await page.getByRole('button', { name: 'Details for 1a' }).click();
+		await page.getByRole('button', { name: 'High to low' }).click();
+		expect(rowNames(screen)).toEqual(['Cher', 'Ada Lovelace', 'Grace Hopper', 'Alan Turing']);
+
+		await page.getByRole('button', { name: 'Details for 1a' }).click();
+		await page.getByRole('button', { name: 'Low to high' }).click();
+		expect(rowNames(screen)).toEqual(['Ada Lovelace', 'Cher', 'Grace Hopper', 'Alan Turing']);
+	});
+
+	it('sorts by the total from its head: high to low, low to high, then class order', async () => {
+		seed(
+			withTier(
+				{ breakdown: { entries: [entry('entry-1', '1a', '1')], warnings: [] } },
+				{
+					students: [
+						student('student-1', 'Ada', 'Lovelace'),
+						student('student-2', 'Alan', 'Turing')
+					],
+					marks: { 'student-1': { 'entry-1': 1 }, 'student-2': { 'entry-1': 3 } }
+				}
+			)
+		);
+
+		const screen = openPage(MarksheetPage);
+		const total = page.getByRole('button', { name: 'Total' });
+
+		await total.click();
+		expect(rowNames(screen)).toEqual(['Alan Turing', 'Ada Lovelace']);
+		await total.click();
+		expect(rowNames(screen)).toEqual(['Ada Lovelace', 'Alan Turing']);
+		await total.click();
+		await total.click();
+		expect(rowNames(screen)).toEqual(['Alan Turing', 'Ada Lovelace']);
+	});
+
+	it('opens on the sort it was left in', async () => {
+		seed(
+			confirmed({
+				students: [student('student-1', 'Grace', 'Hopper'), student('student-2', 'Ada', 'Lovelace')]
+			})
+		);
+
+		const first = openPage(MarksheetPage);
+		await page.getByRole('button', { name: 'Sort students by name' }).click();
+		await page.getByRole('button', { name: 'First name, A → Z' }).click();
+		first.unmount();
+
+		const again = openPage(MarksheetPage);
+		expect(rowNames(again)).toEqual(['Ada Lovelace', 'Grace Hopper']);
 	});
 
 	it('names the class in the page heading', async () => {

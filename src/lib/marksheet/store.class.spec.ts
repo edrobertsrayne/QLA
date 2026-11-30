@@ -245,39 +245,6 @@ describe('class', () => {
 		expect(store.undoable).toBeNull();
 	});
 
-	it('sorts the class by either name part without touching ids or marks', () => {
-		const { store } = openMarksheet({
-			students: [
-				student('student-1', 'Grace', 'Hopper'),
-				student('student-2', 'Ada', 'Lovelace'),
-				student('student-3', 'Cher', '')
-			],
-			marks: { 'student-1': { 'entry-1': 4 } }
-		});
-
-		store.sortStudents('surname');
-
-		expect(store.document?.students.map(({ surname }) => surname)).toEqual([
-			'',
-			'Hopper',
-			'Lovelace'
-		]);
-
-		store.sortStudents('firstName');
-
-		expect(store.document?.students.map(({ firstName }) => firstName)).toEqual([
-			'Ada',
-			'Cher',
-			'Grace'
-		]);
-		expect(store.document?.students.map(({ id }) => id)).toEqual([
-			'student-2',
-			'student-3',
-			'student-1'
-		]);
-		expect(store.document?.marks).toEqual({ 'student-1': { 'entry-1': 4 } });
-	});
-
 	it('flags a student absent and back, leaving their marks where they are', () => {
 		const { store } = openMarksheet({
 			students: [student('student-1', 'Ada', 'Lovelace')],

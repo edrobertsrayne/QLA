@@ -13,9 +13,6 @@ export interface StudentName {
 	surname: string;
 }
 
-/** What the class can be put in order by. */
-export type StudentSortKey = 'firstName' | 'surname';
-
 /**
  * Read one name — typed into the add-student row, or pasted from a class list.
  * A comma means the list writes `Surname, First name`; otherwise the surname is
@@ -75,18 +72,6 @@ export function newStudent(name: StudentName, tier: TierIndex | null): StoredStu
 /** A student's name as one string: what a heading, a button or a message calls them. */
 export function studentName(student: StudentName): string {
 	return [student.firstName, student.surname].filter((part) => part !== '').join(' ');
-}
-
-/**
- * The class in the order one name part sorts: display order, with the students
- * themselves — and so their marks — untouched. Names of a feather keep the
- * order they were in.
- */
-export function sortStudentsByName(
-	students: readonly StoredStudent[],
-	by: StudentSortKey
-): StoredStudent[] {
-	return [...students].sort((a, b) => a[by].localeCompare(b[by], 'en', { sensitivity: 'base' }));
 }
 
 /** How much of one student's row is filled in: entries they have a mark for, out of all entries. */
