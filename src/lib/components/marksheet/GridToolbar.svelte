@@ -74,13 +74,6 @@
 			</span>
 		{/if}
 	{/if}
-	<span class="text-xs text-muted-foreground">Sort the class</span>
-	<Button variant="outline" size="xs" onclick={() => store.sortStudents('firstName')}>
-		By first name
-	</Button>
-	<Button variant="outline" size="xs" onclick={() => store.sortStudents('surname')}>
-		By surname
-	</Button>
 	<UploadStudentsDialog size="xs" {tier} />
 	{#if fallbacks.length > 0}
 		<Popover.Root>

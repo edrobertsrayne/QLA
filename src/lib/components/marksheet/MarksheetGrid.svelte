@@ -30,6 +30,13 @@
 	import { resolveCell, step, type GridCell } from '$lib/marksheet/grid-cursor.js';
 	import { marksheetStore } from '$lib/marksheet/index.js';
 	import { clipboardGrid } from '$lib/marksheet/paste.js';
+	import {
+		sameKey,
+		sortRows,
+		nextSort,
+		type GridSort,
+		type GridSortKey
+	} from '$lib/marksheet/grid-sort.js';
 	import { progressOf, readName, studentName } from '$lib/marksheet/students.js';
 	import { cn } from '$lib/utils.js';
 	import BandHeaderRow from './BandHeaderRow.svelte';
@@ -39,6 +46,8 @@
 	import GridNotices from './GridNotices.svelte';
 	import GridToolbar from './GridToolbar.svelte';
 	import NameCell from './NameCell.svelte';
+	import SortableHead from './SortableHead.svelte';
+	import StudentColumnHead from './StudentColumnHead.svelte';
 	import TierNotSet from './TierNotSet.svelte';
 	import {
 		CELL_EDITOR,
@@ -89,7 +98,7 @@
 	const document = $derived(store.document);
 	const tiered = $derived(store.tierCount === 2);
 	const entries = $derived(tier === null ? [] : store.entriesOf(tier));
-	const students = $derived(tier === null ? store.studentsWithoutTier() : store.studentsOf(tier));
+	const classOrder = $derived(tier === null ? store.studentsWithoutTier() : store.studentsOf(tier));
 	const bands = $derived<QuestionBand[]>(tier === null ? [] : store.bandsOf(tier));
 	const marks = $derived(store.document?.marks ?? {});
 	const extraTime = $derived(store.document?.extraTime ?? {});
@@ -101,8 +110,31 @@
 	);
 	const graded = $derived.by(() => {
 		if (!document) return new Map<string, ReturnType<typeof studentGrade>>();
-		return new Map(students.map((student) => [student.id, studentGrade(document, student)]));
+		return new Map(classOrder.map((student) => [student.id, studentGrade(document, student)]));
 	});
+
+	/** PROTOTYPE: which Student head layout to show, from `?names=split`. */
+	const nameHeadLayout: 'menu' | 'split' =
+		typeof location !== 'undefined' && location.search.includes('names=split') ? 'split' : 'menu';
+
+	/** The column the rows are sorted by: a view of the class, never a change to its stored order. */
+	let gridSort = $state<GridSort | null>(null);
+
+	function sortValue(student: StoredStudent, key: GridSortKey): string | number | null {
+		if (key.kind === 'firstName' || key.kind === 'surname') return student[key.kind];
+		if (student.absent) return null;
+		if (key.kind === 'entry') return marks[student.id]?.[key.entryId] ?? null;
+		if (key.kind === 'progress') return progressOf(marks[student.id], entries).marked;
+		const grade = graded.get(student.id);
+		return grade?.kind === 'complete' || grade?.kind === 'partial' ? grade.total : null;
+	}
+
+	/** The rows in the order the grid shows them. */
+	const students = $derived(sortRows(classOrder, gridSort, sortValue));
+
+	function directionFor(key: GridSortKey): 'asc' | 'desc' | null {
+		return gridSort && sameKey(gridSort.key, key) ? gridSort.direction : null;
+	}
 
 	/**
 	 * The grid's view state. The grid is mounted afresh for each tier, so a cursor,
@@ -525,14 +557,35 @@
 					/>
 				{/if}
 				<Table.Row role="row" class="hover:bg-transparent">
-					<Table.Head class={cn(NAME_COLUMN, 'px-1.5 text-left text-xs')}>Student</Table.Head>
-					<Table.Head class={cn(FROZEN_PROGRESS, 'px-1 text-xs')} style={PROGRESS_PIN}
-						>Progress</Table.Head
-					>
+					<StudentColumnHead
+						sort={gridSort}
+						layout={nameHeadLayout}
+						onSort={(next) => (gridSort = next)}
+					/>
+					<SortableHead
+						label="Progress"
+						class={FROZEN_PROGRESS}
+						style={PROGRESS_PIN}
+						direction={directionFor({ kind: 'progress' })}
+						onSort={() => (gridSort = nextSort(gridSort, { kind: 'progress' }))}
+					/>
 					{#each entries as entry (entry.id)}
-						<EntryColumnHead {entry} active={sheet.cursor?.entryId === entry.id} />
+						<EntryColumnHead
+							{entry}
+							active={sheet.cursor?.entryId === entry.id}
+							direction={directionFor({ kind: 'entry', entryId: entry.id })}
+							onSort={(direction) =>
+								(gridSort = direction
+									? { key: { kind: 'entry', entryId: entry.id }, direction }
+									: null)}
+						/>
 					{/each}
-					<Table.Head class="border-l-2 px-1 text-center text-xs">Total</Table.Head>
+					<SortableHead
+						label="Total"
+						class="border-l-2"
+						direction={directionFor({ kind: 'total' })}
+						onSort={() => (gridSort = nextSort(gridSort, { kind: 'total' }))}
+					/>
 					{#if hasGrades}
 						<Table.Head class="px-1 text-center text-xs">Grade</Table.Head>
 						<Table.Head class="px-1 text-center text-xs">To next</Table.Head>
@@ -555,6 +608,7 @@
 					>
 						<NameCell
 							{student}
+							surnameFirst={gridSort?.key.kind === 'surname'}
 							active={isActiveCell(student.id, null)}
 							onSelect={() => selectCell(student.id, null)}
 							onMove={(move) => moveTo(activeCell && step(activeCell, shape, move))}

@@ -25,7 +25,8 @@
 		onSelect,
 		onMove,
 		onMoveTier,
-		moveLabel
+		moveLabel,
+		surnameFirst = false
 	}: {
 		student: StoredStudent;
 		active: boolean;
@@ -35,6 +36,8 @@
 		onMoveTier?: () => void;
 		/** The tier that control moves them to, for its label and tooltip. */
 		moveLabel?: string;
+		/** Show the name as `Surname, First name`: while the class is sorted by surname. */
+		surnameFirst?: boolean;
 	} = $props();
 
 	const store = marksheetStore();
@@ -186,7 +189,7 @@
 				data-testid="student-name"
 				class={cn('min-w-0 flex-1 truncate', student.absent && 'line-through')}
 			>
-				{name}
+				{#if surnameFirst && student.surname}<span class="font-medium">{student.surname}</span>, {student.firstName}{:else}{name}{/if}
 			</span>
 			<OffTierBadge {student} />
 			{#if onMoveTier && moveLabel}
