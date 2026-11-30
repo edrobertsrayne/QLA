@@ -74,6 +74,16 @@ export function studentName(student: StudentName): string {
 	return [student.firstName, student.surname].filter((part) => part !== '').join(' ');
 }
 
+/** Students in the order `ids` gives; anyone it leaves out follows, in their own order. */
+export function inOrder<T extends { id: string }>(
+	students: readonly T[],
+	ids: readonly string[]
+): T[] {
+	const position = new Map(ids.map((id, index) => [id, index]));
+	const at = (student: T) => position.get(student.id) ?? ids.length;
+	return [...students].sort((a, b) => at(a) - at(b));
+}
+
 /** How much of one student's row is filled in: entries they have a mark for, out of all entries. */
 export function progressOf(
 	studentMarks: Record<string, number> | undefined,

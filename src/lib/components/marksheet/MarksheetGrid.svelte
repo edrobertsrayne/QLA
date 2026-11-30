@@ -32,6 +32,7 @@
 	import { clipboardGrid } from '$lib/marksheet/paste.js';
 	import {
 		browserSortStorage,
+		isNameSort,
 		nextSort,
 		readGridSort,
 		sameKey,
@@ -40,7 +41,7 @@
 		type GridSort,
 		type GridSortKey
 	} from '$lib/marksheet/grid-sort.js';
-	import { progressOf, readName, studentName } from '$lib/marksheet/students.js';
+	import { inOrder, progressOf, readName, studentName } from '$lib/marksheet/students.js';
 	import { cn } from '$lib/utils.js';
 	import BandHeaderRow from './BandHeaderRow.svelte';
 	import EmptyClassPanel from './EmptyClassPanel.svelte';
@@ -128,23 +129,37 @@
 	}
 
 	/** The rows' sort, a view only. The grid remounts per tier, so it reopens on that tier's remembered sort. */
-	let gridSort = $state<GridSort | null>(rememberedSort());
+	const remembered = rememberedSort();
+	let gridSort = $state<GridSort | null>(remembered);
+	/** A number sort's row order, taken when it was chosen: marks going in never move a row. */
+	let frozenOrder = $state<string[] | null>(snapshot(remembered));
+
+	function snapshot(sort: GridSort | null): string[] | null {
+		if (!sort || isNameSort(sort)) return null;
+		return sortRows(classOrder, sort, sortNumber).map((student) => student.id);
+	}
 
 	function setSort(next: GridSort | null): void {
 		gridSort = next;
+		frozenOrder = snapshot(next);
 		if (tier !== null && sortStorage) writeGridSort(sortStorage, tier, next);
 	}
 
-	/** A row's number for the column, or null where it has none. */
+	/** A row's number for the column, or null where it has none: absent, or nothing marked yet. */
 	function sortNumber(student: StoredStudent, key: GridSortKey): number | null {
 		if (student.absent) return null;
 		if (key.kind === 'entry') return marks[student.id]?.[key.entryId] ?? null;
-		if (key.kind === 'progress') return progressOf(marks[student.id], entries).marked;
+		const progress = progressOf(marks[student.id], entries);
+		if (progress.marked === 0) return null;
+		if (key.kind === 'progress') return progress.marked;
 		const grade = graded.get(student.id);
 		return grade?.kind === 'complete' || grade?.kind === 'partial' ? grade.total : null;
 	}
 
-	const students = $derived(sortRows(classOrder, gridSort, sortNumber));
+	/** Students added since a number sort was taken join the bottom, beside the add row. */
+	const students = $derived(
+		frozenOrder ? inOrder(classOrder, frozenOrder) : sortRows(classOrder, gridSort, sortNumber)
+	);
 
 	function directionFor(key: GridSortKey): 'asc' | 'desc' | null {
 		return gridSort && sameKey(gridSort.key, key) ? gridSort.direction : null;
@@ -416,7 +431,8 @@
 			anchor.entryId === null
 				? { kind: 'names', studentId: anchor.studentId }
 				: { kind: 'marks', studentId: anchor.studentId, entryId: anchor.entryId },
-			tier
+			tier,
+			students.map((student) => student.id)
 		);
 	}
 

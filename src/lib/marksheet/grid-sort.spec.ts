@@ -41,9 +41,9 @@ describe('sortRows', () => {
 		expect(ids(sorted)).toEqual(['s3', 's2', 's4', 's1']);
 	});
 
-	it('sorts by surname either way, a blank surname first going A to Z', () => {
+	it('sorts by surname either way, a blank surname last both ways', () => {
 		const az = sortRows(class10, { key: { kind: 'surname' }, direction: 'asc' }, () => null);
-		expect(ids(az)).toEqual(['s4', 's3', 's1', 's2']);
+		expect(ids(az)).toEqual(['s3', 's1', 's2', 's4']);
 		const za = sortRows(class10, { key: { kind: 'surname' }, direction: 'desc' }, () => null);
 		expect(ids(za)).toEqual(['s2', 's1', 's3', 's4']);
 	});

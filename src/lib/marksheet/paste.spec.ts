@@ -66,6 +66,23 @@ describe('applying a block', () => {
 		});
 	});
 
+	it('runs a block down the rows in the order given, not the stored order', () => {
+		const document = pasteSheet();
+
+		applyPaste(
+			document,
+			[['1'], ['2']],
+			{ kind: 'marks', studentId: 'student-2', entryId: 'entry-1' },
+			0,
+			['student-2', 'student-1']
+		);
+
+		expect(document.marks).toEqual({
+			'student-2': { 'entry-1': 1 },
+			'student-1': { 'entry-1': 2 }
+		});
+	});
+
 	it('reads a pasted split mark back as the same mark, and drops extra time it no longer says', () => {
 		const document = pasteSheet({
 			marks: { 'student-1': { 'entry-2': 3 } },

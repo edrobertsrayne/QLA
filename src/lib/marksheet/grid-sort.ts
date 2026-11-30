@@ -31,6 +31,11 @@ export function nextSort(current: GridSort | null, key: GridSortKey): GridSort |
 	return current.direction === 'desc' ? { key, direction: 'asc' } : null;
 }
 
+/** A name sort follows the class live; a number sort is a snapshot, so rows hold still while marks go in. */
+export function isNameSort(sort: GridSort | null): boolean {
+	return sort?.key.kind === 'firstName' || sort?.key.kind === 'surname';
+}
+
 /** The name part that breaks a tie on the other: siblings sorted by surname go by first name. */
 const OTHER_PART = { firstName: 'surname', surname: 'firstName' } as const;
 
@@ -38,7 +43,7 @@ function compareNames(a: string, b: string): number {
 	return a.localeCompare(b, 'en', { sensitivity: 'base' });
 }
 
-/** A row with no value for the column sinks to the bottom either way; other ties keep class order. */
+/** A row with no value for the column (or a blank name) sinks to the bottom either way; other ties keep class order. */
 export function sortRows(
 	students: readonly StoredStudent[],
 	sort: GridSort | null,
@@ -49,9 +54,11 @@ export function sortRows(
 	const { key } = sort;
 	if (key.kind === 'firstName' || key.kind === 'surname') {
 		const other = OTHER_PART[key.kind];
-		return [...students].sort(
-			(a, b) => sign * (compareNames(a[key.kind], b[key.kind]) || compareNames(a[other], b[other]))
-		);
+		const blank = (student: StoredStudent) => student[key.kind].trim() === '';
+		return [...students].sort((a, b) => {
+			if (blank(a) !== blank(b)) return blank(a) ? 1 : -1;
+			return sign * (compareNames(a[key.kind], b[key.kind]) || compareNames(a[other], b[other]));
+		});
 	}
 	return [...students].sort((a, b) => {
 		const x = numberOf(a, key);

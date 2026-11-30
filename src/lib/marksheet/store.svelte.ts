@@ -626,7 +626,8 @@ export class MarksheetStore {
 	pasteMarks(
 		rows: readonly (readonly string[])[],
 		anchor: PasteAnchor,
-		tier: TierIndex
+		tier: TierIndex,
+		rowOrder?: readonly string[]
 	): PasteResult {
 		const document = this.document;
 		if (!document || document.tiers[tier] === undefined) return emptyPasteResult();
@@ -636,7 +637,7 @@ export class MarksheetStore {
 		// document exactly as the teacher had it, added students included.
 		let result = emptyPasteResult();
 		this.#commit((commitDocument) => {
-			result = applyPaste(commitDocument, rows, anchor, tier);
+			result = applyPaste(commitDocument, rows, anchor, tier, rowOrder);
 			return result.changed ? { kind: 'mark-paste' } : null;
 		});
 		// A paste with nothing to say — every cell already held what was pasted —

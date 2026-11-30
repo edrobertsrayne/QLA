@@ -189,7 +189,9 @@
 				data-testid="student-name"
 				class={cn('min-w-0 flex-1 truncate', student.absent && 'line-through')}
 			>
-				{#if surnameFirst && student.surname}<span class="font-medium">{student.surname}</span>, {student.firstName}{:else}{name}{/if}
+				{#if surnameFirst && student.surname && student.firstName}<span class="font-medium"
+						>{student.surname}</span
+					>, {student.firstName}{:else}{name}{/if}
 			</span>
 			<OffTierBadge {student} />
 			{#if onMoveTier && moveLabel}

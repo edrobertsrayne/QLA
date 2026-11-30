@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entry } from './fixtures.spec-helpers.js';
-import { newStudent, progressOf, readName, splitName } from './students.js';
+import { inOrder, newStudent, progressOf, readName, splitName } from './students.js';
 
 describe('splitName', () => {
 	it('reads a comma as Surname, First name', () => {
@@ -54,5 +54,13 @@ describe('progressOf', () => {
 		expect(progressOf({ 'entry-1': 0 }, entries)).toEqual({ marked: 1, total: 1 });
 		expect(progressOf({}, entries)).toEqual({ marked: 0, total: 1 });
 		expect(progressOf(undefined, entries)).toEqual({ marked: 0, total: 1 });
+	});
+});
+
+describe('inOrder', () => {
+	it('puts students in the order given, anyone left out following in their own order', () => {
+		const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+
+		expect(inOrder(rows, ['c', 'gone', 'a']).map(({ id }) => id)).toEqual(['c', 'a', 'b', 'd']);
 	});
 });

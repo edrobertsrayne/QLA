@@ -10,7 +10,7 @@
 
 import { isOverMax, putExtra, putMark, readMarkText, removeMark, tierEntries } from './document.js';
 import type { MarksheetDocument, TierIndex } from './document.js';
-import { newStudent, readName } from './students.js';
+import { inOrder, newStudent, readName } from './students.js';
 import { agree, count } from '$lib/prose.js';
 
 /** The part of `DataTransfer` a paste needs: both flavours of the same block. */
@@ -149,14 +149,17 @@ export function applyPaste(
 	document: MarksheetDocument,
 	rows: readonly (readonly string[])[],
 	anchor: PasteAnchor,
-	tier: TierIndex
+	tier: TierIndex,
+	/** The tier's student ids in the order the grid shows them: a block runs down the rows on screen. */
+	rowOrder?: readonly string[]
 ): PasteResult {
 	const result = emptyPasteResult();
 	// No such tier is no grid: a paste must not add students or marks to a tier
 	// the assessment does not have.
 	if (document.tiers[tier] === undefined) return result;
 
-	const students = document.students.filter((student) => student.tier === tier);
+	const onTier = document.students.filter((student) => student.tier === tier);
+	const students = rowOrder ? inOrder(onTier, rowOrder) : onTier;
 	// No student to anchor on starts the block below the class: only a block
 	// that begins with names can do that, and it is how an empty class is built.
 	const anchorRow =

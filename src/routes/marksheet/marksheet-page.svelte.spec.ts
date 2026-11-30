@@ -21,6 +21,7 @@ import {
 	studentIdAt,
 	progressText,
 	focusedCell,
+	pasteClipboard,
 	twoTier
 } from './marksheet.spec-helpers.js';
 import MarksheetPage from './+page.svelte';
@@ -272,27 +273,33 @@ describe('marksheet page', () => {
 	it('sorts the class by either name part from the Student head, leaving class order stored', async () => {
 		seed(
 			confirmed({
-				students: [student('student-1', 'Grace', 'Hopper'), student('student-2', 'Ada', 'Lovelace')]
+				students: [
+					student('student-1', 'Grace', 'Hopper'),
+					student('student-2', 'Ada', 'Lovelace'),
+					student('student-3', '', 'Solo')
+				]
 			})
 		);
 
 		const screen = openPage(MarksheetPage);
 
+		// A blank name part sorts last either way.
 		await page.getByRole('button', { name: 'Sort students by name' }).click();
 		await page.getByRole('button', { name: 'First name, A → Z' }).click();
-		expect(rowNames(screen)).toEqual(['Ada Lovelace', 'Grace Hopper']);
+		expect(rowNames(screen)).toEqual(['Ada Lovelace', 'Grace Hopper', 'Solo']);
 
 		// Sorted by surname, the name reads surname first.
 		await page.getByRole('button', { name: 'Sort students by name' }).click();
 		await page.getByRole('button', { name: 'Surname, Z → A' }).click();
-		expect(rowNames(screen)).toEqual(['Lovelace, Ada', 'Hopper, Grace']);
+		expect(rowNames(screen)).toEqual(['Solo', 'Lovelace, Ada', 'Hopper, Grace']);
 
 		await page.getByRole('button', { name: 'Sort students by name' }).click();
 		await page.getByRole('button', { name: 'Class order' }).click();
-		expect(rowNames(screen)).toEqual(['Grace Hopper', 'Ada Lovelace']);
+		expect(rowNames(screen)).toEqual(['Grace Hopper', 'Ada Lovelace', 'Solo']);
 		expect(marksheetStore().document?.students.map(({ id }) => id)).toEqual([
 			'student-1',
-			'student-2'
+			'student-2',
+			'student-3'
 		]);
 	});
 
@@ -349,6 +356,89 @@ describe('marksheet page', () => {
 		await total.click();
 		expect(rowNames(screen)).toEqual(['Ada Lovelace', 'Alan Turing']);
 		await total.click();
+		await total.click();
+		expect(rowNames(screen)).toEqual(['Alan Turing', 'Ada Lovelace']);
+	});
+
+	it('holds a mark sort still while marks go in, until it is sorted again', async () => {
+		seed(
+			withTier(
+				{ breakdown: { entries: [entry('entry-1', '1a', '1', { marks: 4 })], warnings: [] } },
+				{
+					students: [
+						student('student-1', 'Ada', 'Lovelace'),
+						student('student-2', 'Alan', 'Turing'),
+						student('student-3', 'Grace', 'Hopper')
+					]
+				}
+			)
+		);
+
+		const screen = openPage(MarksheetPage);
+		await page.getByRole('button', { name: 'Details for 1a' }).click();
+		await page.getByRole('button', { name: 'High to low' }).click();
+
+		await userEvent.click(markCell(screen, 'student-1', 'entry-1'));
+		await userEvent.keyboard('1{Enter}4{Enter}3{Enter}');
+
+		expect(marksheetStore().document?.marks).toEqual({
+			'student-1': { 'entry-1': 1 },
+			'student-2': { 'entry-1': 4 },
+			'student-3': { 'entry-1': 3 }
+		});
+		expect(rowNames(screen)).toEqual(['Ada Lovelace', 'Alan Turing', 'Grace Hopper']);
+		expect(focusedCell()).toBe(markCell(screen, 'student-3', 'entry-1'));
+
+		await page.getByRole('button', { name: 'Details for 1a' }).click();
+		await page.getByRole('button', { name: 'High to low' }).click();
+		expect(rowNames(screen)).toEqual(['Alan Turing', 'Grace Hopper', 'Ada Lovelace']);
+	});
+
+	it('pastes marks down the rows as sorted on screen', async () => {
+		seed(
+			withTier(
+				{ breakdown: { entries: [entry('entry-1', '1a', '1')], warnings: [] } },
+				{
+					students: [
+						student('student-1', 'Grace', 'Hopper'),
+						student('student-2', 'Ada', 'Lovelace')
+					]
+				}
+			)
+		);
+
+		const screen = openPage(MarksheetPage);
+		await page.getByRole('button', { name: 'Sort students by name' }).click();
+		await page.getByRole('button', { name: 'Surname, Z → A' }).click();
+
+		await userEvent.click(markCell(screen, 'student-2', 'entry-1'));
+		pasteClipboard(screen, { text: '1\r\n2\r\n' });
+
+		expect(marksheetStore().document?.marks).toEqual({
+			'student-2': { 'entry-1': 1 },
+			'student-1': { 'entry-1': 2 }
+		});
+	});
+
+	it('puts a student with nothing marked last on the total, either way', async () => {
+		seed(
+			withTier(
+				{ breakdown: { entries: [entry('entry-1', '1a', '1')], warnings: [] } },
+				{
+					students: [
+						student('student-1', 'Ada', 'Lovelace'),
+						student('student-2', 'Alan', 'Turing')
+					],
+					marks: { 'student-2': { 'entry-1': 0 } }
+				}
+			)
+		);
+
+		const screen = openPage(MarksheetPage);
+		const total = page.getByRole('button', { name: 'Total' });
+
+		await total.click();
+		expect(rowNames(screen)).toEqual(['Alan Turing', 'Ada Lovelace']);
 		await total.click();
 		expect(rowNames(screen)).toEqual(['Alan Turing', 'Ada Lovelace']);
 	});
